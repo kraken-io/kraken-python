@@ -18,7 +18,7 @@ Compatible with code written for 0.2.x. See "Upgrading from 0.2.x" in the README
 - Opt-in retries (`max_retries`, `retry_backoff`, `Retry-After`) for HTTP 429/5xx and failed connections. Uploads are re-sent complete on every attempt.
 - `session=` for proxies and custom adapters, `base_url=`, `user_agent=`, and use as a context manager.
 - Type information (`py.typed`).
-- Test suite: unit tests, integration tests against a local stub API, and opt-in live tests. 100% line and branch coverage. GitHub Actions CI.
+- Test suite: unit tests, integration tests against a local stub API, and opt-in live tests (run locally). 100% line and branch coverage. GitHub Actions CI.
 
 ### Fixed
 - `__version__` said "2.0.0" while the package was 0.2.0.

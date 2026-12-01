@@ -462,7 +462,7 @@ The suite has three layers:
 
 * `tests/test_client.py` and `tests/test_errors_and_helpers.py`: unit tests against an in-memory fake session.
 * `tests/test_integration.py`: real HTTP against a local stub of the Kraken.io API (`tests/support/stub_server.py`) for uploads, downloads, timeouts, retries and error pages.
-* `tests/test_live.py`: the real API, skipped unless `KRAKEN_LIVE=1`.
+* `tests/test_live.py`: the real API, skipped unless `KRAKEN_LIVE=1`. Not part of CI; run it locally.
 
 To run the live tests, put your credentials in a `.env` file (it is git-ignored) or export them:
 
