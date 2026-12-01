@@ -134,7 +134,6 @@ class UserStatusIntegrationTest(StubServerTestCase):
         self.assertEqual(self.server.last.json, {"auth": {"api_key": API_KEY, "api_secret": API_SECRET}})
 
     def test_user_status_with_wrong_credentials(self):
-        # Like the real API: 404 "User not found", not 401
         with self.assertRaises(KrakenAPIError) as caught:
             self.client(api_secret="wrong").user_status()
         self.assertEqual((caught.exception.status_code, caught.exception.message), (404, "User not found"))

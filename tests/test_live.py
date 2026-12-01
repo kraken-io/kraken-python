@@ -74,11 +74,9 @@ class LiveApiTest(TestCase):  # pragma: no cover
             ],
         )
         self.assertIs(result["success"], True, result)
-        # In sandbox mode `results` is a list, not a dict keyed by id
         self.assertEqual(len(result["results"]), 2)
 
-    def test_sandbox_answers_callback_requests_right_away(self):
-        # Sandbox mode ignores callback_url and returns the result right away
+    def test_callback_mode_in_sandbox(self):
         result = self.client.url(IMAGE_URL, callback_url="https://example.com/kraken-callback", json=True)
         self.assertTrue("id" in result or result.get("success") is True, result)
 
@@ -88,8 +86,7 @@ class LiveApiTest(TestCase):  # pragma: no cover
         self.assertEqual(caught.exception.status_code, 422)
 
     def test_wrong_credentials(self):
-        # Rejected before any optimization, so nothing is charged. Sandbox
-        # mode does not check credentials, so it is off here.
+        # Rejected before any optimization, so nothing is charged
         client = Client("wrong-key", "wrong-secret")
         self.addCleanup(client.close)
         with self.assertRaises(AuthenticationError) as caught:
@@ -98,8 +95,7 @@ class LiveApiTest(TestCase):  # pragma: no cover
         with self.assertRaises(AuthenticationError):
             client.upload(TEST_IMAGE)
 
-    def test_wrong_credentials_on_user_status(self):
-        # user_status answers 404 "User not found" instead of 401
+    def test_user_status_with_wrong_credentials(self):
         client = Client("wrong-key", "wrong-secret")
         self.addCleanup(client.close)
         with self.assertRaises(KrakenAPIError) as caught:
@@ -108,8 +104,7 @@ class LiveApiTest(TestCase):  # pragma: no cover
         self.assertEqual(caught.exception.message, "User not found")
 
     def test_missing_image(self):
-        # Not in sandbox mode (sandbox does not fetch the URL). The API rejects
-        # the request before optimizing, so nothing is charged.
+        # Rejected before any optimization, so nothing is charged
         client = Client()
         self.addCleanup(client.close)
         with self.assertRaises(ValidationError) as caught:

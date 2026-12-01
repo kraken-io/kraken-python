@@ -355,12 +355,6 @@ client = Client("your-api-key", "your-api-secret", sandbox=True)  # every reques
 client.url("https://example.com/image.jpg", dev=True)  # one request
 ```
 
-Differences from real requests:
-
-* The image URL is not fetched, so a broken URL still succeeds.
-* `callback_url` is ignored and the result comes back right away.
-* Image set results come back as a list instead of a dict keyed by `id`.
-
 ## Error handling
 
 Errors raise exceptions. All of them derive from `krakenio.KrakenError`:
@@ -393,8 +387,6 @@ except KrakenAPIError as error:
 except KrakenError as error:
     print("Could not talk to Kraken.io:", error)
 ```
-
-`user_status()` with unknown credentials raises a `KrakenAPIError` with status 404 (`"User not found"`) rather than 401.
 
 To check a `success` flag instead of catching exceptions, create the client with `raise_errors=False`:
 

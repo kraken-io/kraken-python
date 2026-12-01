@@ -123,7 +123,6 @@ class StubKrakenServer(object):
 
         auth = payload.get("auth") or {}
         if recorded.path == "/user_status" and (auth.get("api_key"), auth.get("api_secret")) != (API_KEY, API_SECRET):
-            # The real API answers 404 here, not 401
             return 404, {"success": False, "error": "User not found", "message": "User not found"}, {}
         if auth.get("api_key") != API_KEY:
             return 401, {"success": False, "message": "Unknown API Key. Please check your API key and try again."}, {}
