@@ -1,0 +1,5 @@
+-r requirements.txt
+coverage
+ruff
+mypy
+types-requests

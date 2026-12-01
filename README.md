@@ -1,504 +1,488 @@
 Official Kraken.io library for Python
-===========
+=====================================
 
-With this Python Client you can plug into the power and speed of [Kraken.io](http://kraken.io/) Image Optimizer.
+[![CI](https://github.com/kraken-io/kraken-python/actions/workflows/ci.yml/badge.svg)](https://github.com/kraken-io/kraken-python/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/krakenio.svg)](https://pypi.org/project/krakenio/)
 
-## Important Notice
-
-As of version **0.2.0**, this package **only supports Python 3.8 and later**. If you are using an older Python version, please install an earlier (<=0.1.0) version of this package.
+Plug into the power and speed of the [Kraken.io](https://kraken.io/) Image Optimizer from Python: optimize, resize and convert JPEG, PNG, GIF, SVG, WebP, AVIF, HEIC and PDF files, generate image sets, and push the results straight to S3, Google Cloud Storage, Azure, Rackspace or SoftLayer.
 
 * [Installation](#installation)
-* [Getting Started](#getting-started)
-* [Downloading Images](#downloading-images)
-* [How To Use](#how-to-use)
-* [Wait and Callback URL](#wait-and-callback-url)
-  * [Wait Option](#wait-option)
-  * [Callback URL](#callback-url)
+* [Quick start](#quick-start)
 * [Authentication](#authentication)
-* [Usage - Image URL](#usage---image-url)
-* [Usage - Image Upload](#usage---image-upload)
-* [Usage - User status](#usage---user-status)
-* [Lossy Optimization](#lossy-optimization)
-* [Image Resizing](#image-resizing)
-* [WebP Compression](#webp-compression)
-* [PDF Compression](#pdf-compression)
-* [Amazon S3, Rackspace Cloud Files, and Google Cloud Storage](#amazon-s3-rackspace-cloud-files-and-google-cloud-storage)
-    * [Amazon S3](#amazon-s3)
-    * [Rackspace Cloud Files](#rackspace-cloud-files)
-    * [Google Cloud Storage](#google-cloud-storage)
+* [Optimizing images](#optimizing-images)
+  * [From a URL](#from-a-url)
+  * [By uploading](#by-uploading)
+  * [Downloading the result](#downloading-the-result)
+* [Wait or callback](#wait-or-callback)
+* [Optimization options](#optimization-options)
+  * [Lossy optimization and quality](#lossy-optimization-and-quality)
+  * [Resizing](#resizing)
+  * [Image sets (multiple sizes in one request)](#image-sets-multiple-sizes-in-one-request)
+  * [Converting to WebP, AVIF and other formats](#converting-to-webp-avif-and-other-formats)
+  * [Metadata, orientation and chroma subsampling](#metadata-orientation-and-chroma-subsampling)
+  * [PDF compression](#pdf-compression)
+* [External storage](#external-storage)
+* [Account status](#account-status)
+* [Sandbox mode](#sandbox-mode)
+* [Error handling](#error-handling)
+* [Timeouts, retries, proxies and logging](#timeouts-retries-proxies-and-logging)
+* [Upgrading from 0.2.x](#upgrading-from-02x)
+* [Development](#development)
+* [License](#license---mit)
 
 ## Installation
 
     pip install krakenio
 
-## Getting Started
+Supported Python versions: **2.7 and 3.5 to 3.15**. The only dependency is
+[requests](https://requests.readthedocs.io/); pip installs the newest version
+that supports your Python.
 
-First you need to sign-up for the [Kraken API](https://kraken.io/plans/) and obtain your unique **API Key** and **API Secret**. You will find both under [API Credentials](https://kraken.io/account/api-credentials). Once you have set up your account, you can start using Kraken.io's image optimization API in your applications.
+## Quick start
 
-## Downloading Images
+```python
+from krakenio import Client
 
-Remember: never link to optimized images offered to download. You have to download them first, and then replace them in your websites or applications. Optimized images are available on our servers **for one hour** only, after which they are permanently deleted.
+client = Client("your-api-key", "your-api-secret")
 
-## How to use
+result = client.upload("photo.jpg", lossy=True)
+print("Saved", result["saved_bytes"], "bytes")
 
-You can optimize your images in two ways - by providing an URL of the image you want to optimize or by uploading an image file directly to Kraken API.
+client.download(result, "photo.min.jpg")
+```
 
-The first option (image URL) is great for images that are already in production or any other place on the Internet. The second one (direct upload) is ideal for your deployment process, build script or the on-the-fly processing of your user's uploads where you don't have the images available online yet.
+## Authentication
 
-## Wait and Callback URL
+Sign up for the [Kraken API](https://kraken.io/plans/) and find your **API Key** and **API Secret** under [API Credentials](https://kraken.io/account/api-credentials).
 
-Kraken gives you two options for fetching optimization results. With the `wait` option set the results will be returned immediately in the response. With the `callback_url` option set the results will be posted to the URL specified in your request.
+Pass them to the client, or set the `KRAKEN_API_KEY` and `KRAKEN_API_SECRET` environment variables and create the client without arguments:
 
-### Wait option
+```python
+client = Client("your-api-key", "your-api-secret")
+client = Client()  # reads KRAKEN_API_KEY and KRAKEN_API_SECRET
+```
 
-With the `wait` option turned on for every request to the API, the connection will be held open unil the image has been optimized. Once this is done you will get an immediate response with a JSON object containing your optimization results. To use this option simply set `"wait": true` in your request.
+The client can be used as a context manager to close its HTTP connections when you are done:
 
-**Request:**
+```python
+with Client() as client:
+    client.url("https://example.com/image.jpg")
+```
 
-````js
+## Optimizing images
+
+Every method returns the decoded API response as a `dict`. Options can be passed as a dict, as keyword arguments, or both (keyword arguments win):
+
+```python
+client.url(image_url, {"lossy": True})
+client.url(image_url, lossy=True)
+```
+
+If you give neither `wait` nor `callback_url`, the client sends `wait=True`, so the result comes back right away. See [Wait or callback](#wait-or-callback).
+
+### From a URL
+
+The image must be reachable from the internet. HTTP Basic Auth credentials can be part of the URL (`https://user:pass@example.com/image.jpg`).
+
+```python
+result = client.url("https://example.com/images/header.jpg", lossy=True)
+```
+
+```python
 {
-    "auth": {
-        "api_key": "your-api-key",
-        "api_secret": "your-api-secret"
-    },
-    "url": "http://awesome-website.com/images/header.jpg",
-    "wait": true
-}
-````
-
-**Response**
-
-````js
-{
-    "success": true,
+    "success": True,
     "file_name": "header.jpg",
     "original_size": 324520,
     "kraked_size": 165358,
     "saved_bytes": 159162,
-    "kraked_url": "http://dl.kraken.io/d1aacd2a2280c2ffc7b4906a09f78f46/header.jpg"
+    "kraked_url": "https://dl.kraken.io/d1aacd2a2280c2ffc7b4906a09f78f46/header.jpg",
 }
-````
+```
 
-### Callback URL
+### By uploading
 
-With the Callback URL the HTTPS connection will be terminated immediately and a unique `id` will be returned in the response body. After the optimization is over Kraken will POST a message to the `callback_url` specified in your request. The ID in the response will reflect the ID in the results posted to your Callback URL.
+`upload()` accepts a path, the image content as bytes, or any binary file-like object:
 
-We recommend [hookbin](https://hookbin.com) as an easy way to capture optimization results for initial testing.
+```python
+from io import BytesIO
+from pathlib import Path
 
-**Request:**
+client.upload("/path/to/file.jpg", lossy=True)
+client.upload(Path("file.jpg"), lossy=True)
+client.upload(image_bytes, filename="logo.png")  # bytes or bytearray
+client.upload(BytesIO(image_bytes), filename="logo.png")
 
-````js
-{
-    "auth": {
-        "api_key": "your-api-key",
-        "api_secret": "your-api-secret"
+with open("file.jpg", "rb") as image:  # any open binary file
+    client.upload(image)
+```
+
+The file name sent to Kraken.io is taken from the path or the file object, or set with `filename=`. Files you pass in are not closed by the client.
+
+> On Python 2, a `str` is a path. Pass image content as a `bytearray` or a `BytesIO`.
+
+### Downloading the result
+
+Optimized images stay on Kraken.io servers **for one hour only**. Download them instead of linking to them:
+
+```python
+result = client.url("https://example.com/image.jpg", lossy=True)
+
+client.download(result, "image.min.jpg")  # save to a file (written atomically)
+content = client.download(result)  # or get the bytes
+client.download(result["kraked_url"], open("out.jpg", "wb"))  # or write to a file object
+```
+
+With `callback_url` the first response only contains an `id`. Download the image from the result that is posted to your callback URL, as shown below.
+
+## Wait or callback
+
+* **`wait=True`** keeps the connection open until the image is optimized and returns the result.
+* **`callback_url`** returns immediately with an `id`. When the optimization is done, Kraken.io POSTs the result to your URL. Kraken.io recommends this for large files and image sets.
+
+```python
+client.url("https://example.com/image.jpg", callback_url="https://your.site/kraken", json=True)
+# {"id": "18fede37617a787649c3f60b9f1f280d"}
+```
+
+With `json=True` the result is POSTed as JSON (recommended). Otherwise it is form-encoded. `parse_callback()` reads both:
+
+```python
+from krakenio import Client, parse_callback
+
+client = Client()
+
+
+# Flask
+@app.route("/kraken", methods=["POST"])
+def kraken_callback():
+    result = parse_callback(request.get_data(), request.content_type)
+    if result["success"]:
+        client.download(result, "images/" + result["file_name"])
+    return ""
+
+
+# Django
+def kraken_callback(request):
+    result = parse_callback(request.body, request.content_type)
+```
+
+## Optimization options
+
+All options of the [Kraken.io API](https://kraken.io/docs/getting-started) can be passed as they are. The most useful ones are below.
+
+### Lossy optimization and quality
+
+By default Kraken.io optimizes losslessly. Lossy optimization saves up to 90% of the file size with hardly any visible difference. `quality` (1-100) is used only together with `lossy`:
+
+```python
+client.upload("photo.jpg", lossy=True)
+client.upload("photo.jpg", lossy=True, quality=75)
+```
+
+### Resizing
+
+```python
+client.upload("photo.jpg", resize={"width": 800, "height": 600, "strategy": "auto"})
+```
+
+| Strategy | Parameters | Result |
+|---|---|---|
+| `exact` | `width`, `height` | Exact size, aspect ratio not kept |
+| `portrait` | `height` | Exact height, width follows the aspect ratio |
+| `landscape` | `width` | Exact width, height follows the aspect ratio |
+| `auto` | `width`, `height` | `portrait` or `landscape`, whichever fits |
+| `fit` | `width`, `height`, `crop_mode` | Crops and resizes to fill the box |
+| `crop` | `width`, `height`, `crop_mode`, `x`, `y`, `scale` | Crops to the exact size |
+| `square` | `size` | A square of `size` pixels |
+| `fill` | `width`, `height`, `background` | Fits the image and fills the rest with `background` |
+
+`crop_mode` is one of `c` (default), `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw` (or `t`, `tr`, `r`, `br`, `b`, `bl`, `l`, `tl`). Add `"enhance": True` to sharpen heavily downsized images. `portrait`, `landscape` and `auto` never enlarge an image.
+
+### Image sets (multiple sizes in one request)
+
+Pass a list of up to 10 resize objects, each with a unique `id`. Each object can override `lossy`, `quality` and `sampling_scheme`:
+
+```python
+result = client.upload(
+    "photo.jpg",
+    lossy=True,
+    resize=[
+        {"id": "small", "strategy": "landscape", "width": 320},
+        {"id": "medium", "strategy": "landscape", "width": 800},
+        {"id": "thumb", "strategy": "square", "size": 100, "quality": 60},
+        {"id": "original", "strategy": "none"},
+    ],
+)
+
+for size_id, image in result["results"].items():
+    client.download(image, "photo-{0}.jpg".format(size_id))
+```
+
+Every size counts against your quota.
+
+### Converting to WebP, AVIF and other formats
+
+```python
+client.upload("photo.jpg", lossy=True, convert={"format": "webp"})
+client.upload("logo.png", convert={"format": "jpeg", "background": "#ffffff"})
+```
+
+`format` is one of `jpeg`, `png`, `gif`, `webp` or `avif`. `background` (HEX, `rgb()` or `rgba()`, white by default) fills transparent areas when converting to a format without transparency. `keep_extension=True` keeps the original file extension.
+
+The older `webp=True` option still works but is deprecated. Use `convert` instead.
+
+### Metadata, orientation and chroma subsampling
+
+```python
+client.upload(
+    "photo.jpg",
+    preserve_meta=["profile", "date", "copyright", "geotag", "orientation"],
+    auto_orient=True,  # rotate according to EXIF, then strip the tag
+    sampling_scheme="4:4:4",  # JPEG chroma subsampling: 4:2:0 (default), 4:2:2, 4:4:4
+)
+```
+
+All metadata is stripped by default. `preserve_meta` lists what to keep.
+
+### PDF compression
+
+PDFs are always compressed lossily. Kraken.io picks the settings from the content, or you can set them:
+
+```python
+client.upload("report.pdf", level="ebook", quality=60, dpi=150, downsampleType="bicubic")
+```
+
+* `level`: `screen`, `ebook`, `printer` or `prepress` (overrides `dpi`)
+* `quality`: JPEG quality of embedded images, 1-100 (default 65)
+* `dpi`: image resolution
+* `downsampleType`: `bicubic`, `average` (default) or `subsample`
+
+See the [PDF compression docs](https://kraken.io/docs/pdf-compression).
+
+## External storage
+
+Kraken.io can store the optimized image directly in your storage. `kraked_url` then points to the stored file. For image sets, give every resize object a `storage_path`.
+
+**Amazon S3**: `key`, `secret` and `bucket` are required. `region` is required unless the bucket is in `us-east-1`. Optional: `path`, `acl` (`public_read` or `private`), `metadata`, `headers`, `tags`.
+
+```python
+client.upload(
+    "photo.jpg",
+    lossy=True,
+    s3_store={
+        "key": "your-amazon-access-key",
+        "secret": "your-amazon-secret-key",
+        "bucket": "destination-bucket",
+        "region": "us-east-1",
+        "path": "images/photo.jpg",
     },
-    "url": "http://image-url.com/file.jpg",
-    "callback_url": "http://awesome-website.com/kraken_results"
-}
-````
-
-**Response:**
-
-````js
-{
-    "id": "18fede37617a787649c3f60b9f1f280d"
-}
-````
-
-**Results posted to the Callback URL:**
-
-````js
-{
-    "id": "18fede37617a787649c3f60b9f1f280d"
-    "success": true,
-    "file_name": "file.jpg",
-    "original_size": 324520,
-    "kraked_size": 165358,
-    "saved_bytes": 159162,
-    "kraked_url": "http://dl.kraken.io/18fede37617a787649c3f60b9f1f280d/file.jpg"
-}
-````
-
-## Authentication
-
-The first step is to authenticate to Kraken API by providing your unique API Key and API Secret while creating a new Kraken instance:
-
-````python
-from krakenio import Client
-
-api = Client('your-api-key', 'your-api-secret')
-````
-
-## Usage - Image URL
-
-To optimize an image by providing image URL use the `kraken.url()` method. You will need to provide two mandatory parameters - `url` to the image and `wait` or `callback_url`:
-
-````python
-from krakenio import Client
-
-api = Client('your-api-key', 'your-api-secret')
-
-data = {
-    'wait': True
-}
-
-result = api.url('your-image-url', data);
-
-if result.get('success'):
-    print result.get('kraked_url')
-else:
-    print result.get('message')
-````
-
-Depending on a choosen response option (Wait or Callback URL) in the `data` object you will find either the optimization ID or optimization results containing a `success` property, file name, original file size, kraked file size, amount of savings and optimized image URL:
-
-````js
-{
-    success: true,
-    file_name: 'file.jpg',
-    original_size: 30664,
-    kraked_size: 577,
-    saved_bytes: 30087,
-    kraked_url: 'http://dl.kraken.io/d1/aa/cd/2a2280c2ffc7b4906a09f78f46/file.jpg'
-}
-````
-
-## Usage - Image Upload
-
-If you want to upload your images directly to Kraken API use the `kraken.upload()` method. You will need to provide two mandatory parameters - `file` which is either a string containing a path to the file or a Stream Object and `wait` or `callback_url`.
-
-In the `data` object you will find the same optimization properties as with `url` option above.
-
-````python
-from krakenio import Client
-
-api = Client('your-api-key', 'your-api-secret')
-
-data = {
-    'wait': True
-}
-
-result = api.upload('/path/to/file.jpg', data);
-
-if result.get('success'):
-    print result.get('kraked_url')
-else:
-    print result.get('message')
-````
-
-## Usage - User status
-
-If you want to check your quotas or your account status, you can use `user_status()` which will return a response similar to the following:
-
-
-```json
-{
-    "success": true,
-    "active": true,
-    "plan_name": "Enterprise",
-    "quota_total": 64424509440,
-    "quota_used": 313271610,
-    "quota_remaining": 64111237830
-}
+)
 ```
 
-```python
-from krakenio import Client
-
-# Initialize Kraken client
-api = Client(api_key="your-api-key", api_secret="your-api-secret")
-
-# Get user status
-result = api.user_status()
-
-if result.get("success"):
-    print("Success:", result)
-else:
-    print("Error:", result.get("message"))
-```
-
-## Lossy Optimization
-
-When you decide to sacrifice just a small amount of image quality (usually unnoticeable to the human eye), you will be able to save up to 90% of the initial file weight. Lossy optimization will give you outstanding results with just a fraction of image quality loss.
-
-To use lossy optimizations simply set `lossy: true` in your request:
-
-````python
-data = {
-    'wait': True,
-    'lossy': True
-}
-````
-
-## Image Resizing
-
-Image resizing option is great for creating thumbnails or preview images in your applications. Kraken will first resize the given image and then optimize it with its vast array of optimization algorithms. The `resize` option needs a few parameters to be passed like desired `width` and/or `height` and a mandatory `strategy` property. For example:
-
-````python
-from krakenio import Client
-
-api = Client('your-api-key', 'your-api-secret')
-
-data = {
-    'wait': True,
-    'lossy': True,
-    'resize': {
-        'width': 100,
-        'height': 75,
-        'strategy': 'crop'
-    }
-}
-
-result = api.upload('/path/to/file.jpg', data);
-
-if result.get('success'):
-    print result.get('kraked_url')
-else:
-    print result.get('message')
-````
-
-The `strategy` property can have one of the following values:
-
-- `exact` - Resize by exact width/height. No aspect ratio will be maintained.
-- `portrait` - Exact height will be set, width will be adjusted according to aspect ratio.
-- `landscape` - Exact width will be set, height will be adjusted according to aspect ratio.
-- `auto` - The best strategy (portrait or landscape) will be selected for a given image according to aspect ratio.
-- `crop` - This option will crop your image to the exact size you specify with no distortion.
-
-## WebP Compression
-
-WebP is a new image format introduced by Google in 2010 which supports both lossy and lossless compression. According to [Google](https://developers.google.com/speed/webp/), WebP lossless images are **26% smaller** in size compared to PNGs and WebP lossy images are **25-34% smaller** in size compared to JPEG images.
-
-WebP's lossy compression:WebP compression no longer requires setting `'webp': True` . Instead, you should make a standard optimization request, and Kraken.io will handle WebP conversion based on your configured settings.
-
-````python
-data = {
-    'wait': True,
-    'lossy': True,
-    'convert': {
-        'format': 'webp'
-    }
-}
-````
-
-### Optimize WebP Image
-
-```python
-data = {
-    'wait': True,
-    'lossy': True
-}
-```
-
-## PDF Compression
-
-Kraken.io now supports PDF compression, allowing you to optimize PDF files with minimal loss of quality.
-
-Kraken API automatically determines the optimal compression settings based on the content type of the PDF (e.g., image-heavy, text-heavy, or mixed content). Additionally, users can optionally provide custom parameters to further control the compression process.
-
-```python
-data = {
-    'wait': True
-}
-```
-
-**Optional Parameters:**
-
-[API Docs for PDF Compression](https://kraken.io/docs/pdf-compression)
-
--   `level` - Optimization level for the PDF. Available options are `screen`, `ebook`, `printer` and `prepress`. **Overrides DPI values**.
--   `quality` - JPEG quality for embedded images. Acceptable values: **1-100**. Higher values preserve more detail but increase file size. Default is **65**.
--   `dpi` - Resolution for images within the PDF. Default value is calculated based on the PDF type. Adjust this value based on your desired output quality.
--   `downsampleType` - Method used to downsample images. Available options are `bicubic`, `average` and `subsample`
-
-
-```python
-data = {
-    'wait': True,
-    'level': 'ebook',
-    'quality': 60,
-    'dpi': 150,
-    'downsampleType': 'bicubic'
-}
-```
-
-## External Storage
-
-Kraken API allows you to store optimized images directly in your S3, Cloud Files, Azure and SoftLayer. With just a few additional parameters your optimized images will be pushed to your external storage in no time.
-
-### Amazon S3
-
-**Mandatory Parameters:**
-- `key` - Your unique Amazon "Access Key ID".
-- `secret` - Your unique Amazon "Secret Access Key".
-- `bucket` - Name of a destination container on your Amazon S3 account.
-- `region` - Name of the region your S3 bucket is located in.
-
-**Optional Parameters:**
-- `path` - Destination path in your S3 bucket (e.g. `"images/layout/header.jpg"`). Defaults to root `"/"`.
-- `acl` - Permissions of a destination object. This can be `"public_read"` or `"private"`. Defaults to `"public_read"`.
-
-The above parameters must be passed in a `s3_store` object:
-
-````python
-from krakenio import Client
-
-api = Client('your-api-key', 'your-api-secret')
-
-data = {
-    'wait': True,
-    'lossy': True,
-    's3_store': {
-        'key': 'your-amazon-access-key',
-        'secret': 'your-amazon-secret-key',
-        'bucket': 'destination-bucket',
-        'region': 'us-east-1'
-    }
-}
-
-result = api.upload('/path/to/file.jpg', data);
-
-if result.get('success'):
-    print result.get('kraked_url')
-else:
-    print result.get('message')
-````
-
-The `result` object will contain `kraked_url` key pointing directly to the optimized file in your Amazon S3 account:
-
-````js
-{
-    kraked_url: "http://s3.amazonaws.com/YOUR_CONTAINER/path/to/file.jpg"
-}
-````
-
-### Rackspace Cloud Files
-
-**Mandatory Parameters:**
-- `user` - Your Rackspace username.
-- `key` - Your unique Cloud Files API Key.
-- `container` - Name of a destination container on your Cloud Files account.
-
-**Optional Parameters:**
-- `path` - Destination path in your container (e.g. `"images/layout/header.jpg"`). Defaults to root `"/"`.
-
-The above parameters must be passed in a `cf_store` object:
-
-````python
-from krakenio import Client
-
-api = Client('your-api-key', 'your-api-secret')
-
-data = {
-    'wait': True,
-    'lossy': True,
-    'cf_store': {
-        'user': 'your-rackspace-username',
-        'key': 'your-rackspace-api-key',
-        'container': 'destination-container'
-    }
-}
-
-result = api.upload('/path/to/file.jpg', data);
-
-if result.get('success'):
-    print result.get('kraked_url')
-else:
-    print result.get('message')
-````
-
-If your container is CDN-enabled, the optimization results will contain `kraked_url` which points directly to the optimized file location in your Cloud Files account, for example:
-
-````js
-kraked_url: "http://e9ffc04970a269a54eeb-cc00fdd2d4f11dffd931005c9e8de53a.r2.cf1.rackcdn.com/path/to/file.jpg"
-````
-
-If your container is not CDN-enabled `kraked_url` will point to the optimized image URL in the Kraken API:
-
-````js
-kraked_url: "http://dl.kraken.io/ec/df/a5/c55d5668b1b5fe9e420554c4ee/file.jpg"
-````
-
-### Google Cloud Storage
-
-Kraken.io API allows you to store optimized images directly in your Google Cloud Storage (GCS) bucket. Follow the steps below to configure your GCS integration and securely store your optimized images.
-
-#### Prerequisites:
-
-Ensure you have access to Google Cloud Platform (GCP) and an active project where you will store your images.
-
-#### Mandatory Parameters:
-
-- `gcs_store.bucket` - Name of the destination bucket on your Google Cloud Storage account.
-- `gcs_store.credentials` - Your service account credentials (JSON format) to authenticate with GCS.
-
-#### Optional Parameters:
-
-- `gcs_store.path` - Destination path in your GCS bucket (e.g., "images/layout/header.jpg"). Defaults to root `/`.
-- `gcs_store.acl` - Permissions of the destination object. This can be "publicRead" or "private". Defaults to "private".
-- `gcs_store.metadata` - Metadata you would like to assign to your GCS object (optimized image).
-
-#### Important:
-
-Make sure your Google Cloud Storage bucket has the appropriate permissions set to allow Kraken.io API to store images.
-
-#### Step 1: Creating a Google Cloud Storage Bucket
-
-1. Log in to your Google Cloud Console.
-2. Navigate to the "Storage" section and select "Browser."
-3. Click "Create bucket" and follow the prompts.
-4. Note the bucket name for later use.
-
-#### Step 2: Obtaining GCS Credentials
-
-To interact with GCS through the API, you need appropriate credentials as a service account key:
-
-1. Go to "IAM & Admin" in Google Cloud Console.
-2. Select "Service Accounts" and click "Create Service Account."
-3. Enter a name and description for the service account.
-4. Assign necessary roles like "Storage Object Admin" or "Storage Object Creator."
-5. Click "Create Key" and choose JSON type. This will download a JSON file with your credentials.
-6. Securely store this JSON file. It contains sensitive information that allows access to your GCS resources.
-
-#### Step 3: Configuring Your Kraken.io API Request
-
-Include the necessary details in your Kraken.io API request to store the optimized image directly in your GCS bucket. Insert the JSON file's contents into the `credentials` property inside `gcs_store`.
+**Google Cloud Storage**: `bucket` and `credentials` (the service account JSON as a dict). Optional: `path`, `acl` (`private` or `publicRead`), `metadata`.
 
 ```python
 import json
-import requests
 
-from krakenio import Client
-
-api = Client("your_api_key", "your_api_secret")
-
-with open("path/to/your/credentials.json", "r") as f:
+with open("service-account.json") as f:
     credentials = json.load(f)
 
-params = {
-    "wait": True,
-    "lossy": True,
-    "gcs_store": {
-        "acl": "private",
-        "bucket": "your-bucket-name",
-        "path": "path/to/your/image.png",
-        "credentials": credentials
-    }
-}
-
-result = api.url("https://example.com/image.png", params)
-
-if result.get("success"):
-    print(f"Success. Optimized image URL: {result.get('kraked_url')}")
-else:
-    print(f"Fail. Error message: {result.get('message')}")
-
+client.url(
+    "https://example.com/image.png",
+    gcs_store={
+        "bucket": "your-bucket",
+        "path": "images/image.png",
+        "credentials": credentials,
+    },
+)
 ```
+
+**Microsoft Azure**: `account`, `key`, `container`. Optional: `path`, `metadata`, `headers`.
+
+```python
+client.upload(
+    "photo.jpg",
+    azure_store={
+        "account": "your-account",
+        "key": "your-key",
+        "container": "images",
+        "path": "photo.jpg",
+    },
+)
+```
+
+**Rackspace Cloud Files**: `user`, `key`, `container`. Optional: `region` (default `iad`), `path`, `ssl`.
+
+```python
+client.upload("photo.jpg", cf_store={"user": "your-user", "key": "your-key", "container": "images"})
+```
+
+**SoftLayer Object Storage**: `user`, `key`, `container`, `region`. Optional: `path`, `cdn_url`.
+
+```python
+client.upload(
+    "photo.jpg",
+    sl_store={
+        "user": "your-user",
+        "key": "your-key",
+        "container": "images",
+        "region": "ams01",
+    },
+)
+```
+
+## Account status
+
+```python
+status = client.user_status()
+```
+
+```python
+{
+    "success": True,
+    "active": True,
+    "plan_name": "Enterprise",
+    "quota_total": 64424509440,
+    "quota_used": 313271610,
+    "quota_remaining": 64111237830,
+}
+```
+
+Quota values are in bytes.
+
+## Sandbox mode
+
+In sandbox mode Kraken.io validates your request but does not optimize the image and **does not charge your quota**. The numbers in the response are made up. Use it to test your integration:
+
+```python
+client = Client("your-api-key", "your-api-secret", sandbox=True)  # every request
+client.url("https://example.com/image.jpg", dev=True)  # one request
+```
+
+## Error handling
+
+Errors raise exceptions. All of them derive from `krakenio.KrakenError`:
+
+| Exception | When |
+|---|---|
+| `BadRequestError` | HTTP 400: the request is not valid JSON |
+| `AuthenticationError` | HTTP 401: wrong API key or secret |
+| `PaymentRequiredError` | HTTP 402: the account is overdue |
+| `AccountSuspendedError` | HTTP 403: the account is suspended |
+| `FileTooLargeError` | HTTP 413: the file is too large for your plan |
+| `UnsupportedMediaTypeError` | HTTP 415: unsupported file type |
+| `ValidationError` | HTTP 422: wrong or missing option, or the image URL could not be fetched |
+| `RateLimitError` | HTTP 429: too many requests |
+| `ServerError` | HTTP 5xx: a problem on the Kraken.io side, safe to retry |
+| `KrakenAPIError` | Base class of all of the above, and any other API error |
+| `KrakenConnectionError` | The API could not be reached |
+| `KrakenTimeoutError` | The API did not answer in time |
+| `KrakenResponseError` | The API answered with something that is not JSON |
+
+```python
+from krakenio import Client, KrakenAPIError, KrakenError, ValidationError
+
+try:
+    result = client.url("https://example.com/missing.jpg")
+except ValidationError as error:
+    print("Check the request:", error.message)
+except KrakenAPIError as error:
+    print("API error", error.status_code, error.message, error.data)
+except KrakenError as error:
+    print("Could not talk to Kraken.io:", error)
+```
+
+To check a `success` flag instead of catching exceptions, create the client with `raise_errors=False`:
+
+```python
+client = Client("your-api-key", "your-api-secret", raise_errors=False)
+result = client.url("https://example.com/image.jpg")
+if result["success"]:
+    print(result["kraked_url"])
+else:
+    print(result["message"], result.get("status_code"))
+```
+
+Mistakes in your own code (a missing file, an empty URL, options that are not a dict) always raise `ValueError`, `TypeError` or `IOError`.
+
+## Timeouts, retries, proxies and logging
+
+```python
+import requests
+
+session = requests.Session()
+session.proxies = {"https": "http://proxy.local:3128"}
+
+client = Client(
+    "your-api-key",
+    "your-api-secret",
+    timeout=(10, 600),  # seconds to connect, seconds to wait for the result (default (10, 300))
+    max_retries=3,  # retry HTTP 429/5xx and failed connections (default 0)
+    retry_backoff=1.0,  # 1s, 2s, 4s, ... or what the Retry-After header says
+    session=session,  # proxies, custom adapters, ... (not closed by the client)
+)
+```
+
+`timeout` can also be a single number for both, or `None` to wait without a limit. It can be changed on an existing client with `client.timeout = 600`.
+
+Retries are off by default because a request that reached the API may be optimized and charged twice. Read timeouts are never retried, since the API may still be working on the image.
+
+The client logs to the `krakenio` logger (retries as warnings, API errors as debug messages) and never prints.
+
+## Upgrading from 0.2.x
+
+0.3.0 is compatible with code written for 0.2.x:
+
+* `Client(api_key, api_secret)`, `url(image_url, params)`, `upload(file_path, params)`, `upload_bytesio(img, params)` and `user_status()` still work.
+* API errors still raise an exception that is a `requests.HTTPError`, now with `status_code`, `message` and `data`. Errors are no longer printed to stderr.
+
+What is new:
+
+* Python 2.7 and 3.5 to 3.15 are supported. The `urllib3<2.0` pin is gone.
+* Every request has a timeout. Before, only `upload_bytesio` had one, and the other calls could hang forever.
+* Options can be keyword arguments, `params` is optional, and `wait=True` is the default.
+* `upload()` takes paths, `pathlib.Path`, bytes and any file-like object.
+* New: `download()`, `parse_callback()`, `sandbox`, `max_retries`, `raise_errors`, `session`, credentials from environment variables, and typed exceptions.
+* `__version__` is now correct (0.2.0 reported "2.0.0").
+
+## Development
+
+The tests use only the standard library and need no API keys.
+
+```bash
+make test       # newest Python, with 100% coverage required
+make test-all   # every supported Python installed on this machine (2.7, 3.5 - 3.15)
+```
+
+`scripts/test-matrix.sh` finds `pythonX.Y` on your `PATH` and in `~/.pyenv/versions`, and installs the dependencies into `.matrix/` (no virtualenv needed). CI runs the same suite on all versions in the official `python` Docker images.
+
+The suite has three layers:
+
+* `tests/test_client.py` and `tests/test_errors_and_helpers.py`: unit tests against an in-memory fake session.
+* `tests/test_integration.py`: real HTTP against a local stub of the Kraken.io API (`tests/support/stub_server.py`) for uploads, downloads, timeouts, retries and error pages.
+* `tests/test_live.py`: the real API, skipped unless `KRAKEN_LIVE=1`. Not part of CI; run it locally.
+
+To run the live tests, put your credentials in a `.env` file (it is git-ignored) or export them:
+
+```bash
+cat > .env <<'EOF'
+KRAKEN_API_KEY=your-api-key
+KRAKEN_API_SECRET=your-api-secret
+EOF
+
+make live       # sandbox mode: does not charge your quota
+make live-full  # also one real optimization and download (charged)
+```
+
+### Releasing
+
+1. Set the version in `krakenio/version.py` and move the changes in `CHANGELOG.md` under that version.
+2. Merge to `master`.
+3. Publish a GitHub Release with the tag `vX.Y.Z`. The `Publish to PyPI` workflow runs the tests, builds the package and uploads it with PyPI Trusted Publishing.
 
 ## LICENSE - MIT
 
-Copyright (c) 2025 Nekkra UG
+Copyright (c) 2013-2026 Nekkra UG
 
 Permission is hereby granted, free of charge, to any person
 obtaining a copy of this software and associated documentation
