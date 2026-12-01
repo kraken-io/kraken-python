@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-01)
 
 Compatible with code written for 0.2.x. See "Upgrading from 0.2.x" in the README.
 
@@ -29,4 +29,5 @@ Compatible with code written for 0.2.x. See "Upgrading from 0.2.x" in the README
 ### Changed
 - `requests>=2.20.0` instead of `requests>=2.28.0` plus `urllib3<2.0`.
 - Default timeout: 10 seconds to connect, 120 seconds for the response.
+- A response with `"success": false` raises `KrakenAPIError` even with HTTP 200. Use `raise_errors=False` to get it back as a dict.
 - The User-Agent is now `kraken-python/<version> (Python/<version>; requests/<version>; ...)`.
