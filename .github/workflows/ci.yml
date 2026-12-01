@@ -55,6 +55,7 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     env:
       KRAKEN_LIVE: '1'
+      KRAKEN_LIVE_REQUIRED: '1'
       KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
       KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
     steps:

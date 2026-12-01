@@ -23,7 +23,15 @@ if LIVE:  # pragma: no cover
     load_dotenv()
 HAS_CREDENTIALS = bool(os.environ.get("KRAKEN_API_KEY") and os.environ.get("KRAKEN_API_SECRET"))
 FULL = os.environ.get("KRAKEN_LIVE_FULL") == "1"
+# CI sets this so missing secrets fail the job instead of skipping every test
+REQUIRED = os.environ.get("KRAKEN_LIVE_REQUIRED") == "1"
 IMAGE_URL = "https://assets.kraken.io/assets/images/index-results/05-original.jpg"
+
+
+@unittest.skipUnless(LIVE and REQUIRED, "only checked when KRAKEN_LIVE_REQUIRED=1")
+class LiveCredentialsTest(TestCase):  # pragma: no cover
+    def test_credentials_are_set(self):
+        self.assertTrue(HAS_CREDENTIALS, "KRAKEN_API_KEY and KRAKEN_API_SECRET must be set")
 
 
 @unittest.skipUnless(LIVE, "set KRAKEN_LIVE=1 to run tests against the real API")
