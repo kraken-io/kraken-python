@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    # Official Docker images exist for every version, including 2.7 and 3.5
+    # that actions/setup-python no longer provides.
+    container: python:${{ matrix.python }}-slim
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['2.7', '3.5', '3.6', '3.7', '3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install --disable-pip-version-check -r requirements.txt coverage
+      - run: python -m coverage run --rcfile=setup.cfg -m unittest discover -s tests -t . -v
+      - name: Coverage (100% required on the newest version)
+        run: python -m coverage report --rcfile=setup.cfg ${{ matrix.python == '3.15' && '--fail-under=100' || '' }}
+
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    container: python:3.15-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install ruff mypy types-requests
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
+  package:
+    name: Build and check the package
+    runs-on: ubuntu-latest
+    container: python:3.15-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+
+  live:
+    name: Live API (sandbox)
+    runs-on: ubuntu-latest
+    container: python:3.15-slim
+    # Secrets are not available to pull requests from forks
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      KRAKEN_LIVE: '1'
+      KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
+      KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v tests.test_live

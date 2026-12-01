@@ -1,0 +1,14 @@
+# The library still runs on Python 2.7, so the pyupgrade (UP) rules that
+# would introduce f-strings, `raise ... from` or bare super() stay off.
+target-version = "py37"
+line-length = 120
+extend-exclude = [".matrix"]
+
+[lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = [
+    "B904",  # `raise ... from err` is Python 3 only
+]
+
+[lint.isort]
+known-first-party = ["krakenio", "tests"]
