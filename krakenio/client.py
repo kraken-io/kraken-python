@@ -32,9 +32,9 @@ logger.addHandler(logging.NullHandler())
 
 DEFAULT_BASE_URL = "https://api.kraken.io"
 #: Seconds to wait for the connection and then for the response. With
-#: ``wait`` the API keeps the connection open until the image is optimized,
-#: so the read timeout is generous.
-DEFAULT_TIMEOUT = (10, 120)
+#: ``wait`` the API keeps the connection open until the image is fetched and
+#: optimized, which can take minutes for large files, PDFs and image sets.
+DEFAULT_TIMEOUT = (10, 300)
 #: Status codes that are retried when ``max_retries`` is set.
 RETRY_STATUS_CODES = frozenset([429, 500, 502, 503, 504])
 DEFAULT_FILENAME = "image"

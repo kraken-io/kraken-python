@@ -412,12 +412,14 @@ session.proxies = {"https": "http://proxy.local:3128"}
 client = Client(
     "your-api-key",
     "your-api-secret",
-    timeout=(10, 300),  # seconds to connect, seconds to wait for the result (default (10, 120))
+    timeout=(10, 600),  # seconds to connect, seconds to wait for the result (default (10, 300))
     max_retries=3,  # retry HTTP 429/5xx and failed connections (default 0)
     retry_backoff=1.0,  # 1s, 2s, 4s, ... or what the Retry-After header says
     session=session,  # proxies, custom adapters, ... (not closed by the client)
 )
 ```
+
+`timeout` can also be a single number for both, or `None` to wait without a limit. It can be changed on an existing client with `client.timeout = 600`.
 
 Retries are off by default because a request that reached the API may be optimized and charged twice. Read timeouts are never retried, since the API may still be working on the image.
 
