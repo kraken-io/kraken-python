@@ -182,6 +182,8 @@ class Client(object):
         download them instead of linking to them.
 
         :param result: A ``kraked_url``, or a result dict that contains one.
+            With ``callback_url`` the first response only has an ``id``;
+            download from the result POSTed to your callback instead.
         :param destination: A path to save the file to (written atomically),
             a binary file-like object to write to, or ``None``.
         :returns: The path for a path destination, the file object for a file
@@ -189,6 +191,11 @@ class Client(object):
         """
         if isinstance(result, dict):
             kraked_url = result.get("kraked_url")
+            if not kraked_url and "id" in result:
+                raise ValueError(
+                    "This result has no kraked_url yet. With callback_url the optimized image is sent to your "
+                    "callback URL: download it from the result posted there."
+                )
         else:
             kraked_url = result
         if not kraked_url or not isinstance(kraked_url, string_types):

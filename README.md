@@ -132,6 +132,8 @@ content = client.download(result)  # or get the bytes
 client.download(result["kraked_url"], open("out.jpg", "wb"))  # or write to a file object
 ```
 
+With `callback_url` the first response only contains an `id`. Download the image from the result that is posted to your callback URL, as shown below.
+
 ## Wait or callback
 
 * **`wait=True`** keeps the connection open until the image is optimized and returns the result.
@@ -145,7 +147,9 @@ client.url("https://example.com/image.jpg", callback_url="https://your.site/krak
 With `json=True` the result is POSTed as JSON (recommended). Otherwise it is form-encoded. `parse_callback()` reads both:
 
 ```python
-from krakenio import parse_callback
+from krakenio import Client, parse_callback
+
+client = Client()
 
 
 # Flask
@@ -153,7 +157,7 @@ from krakenio import parse_callback
 def kraken_callback():
     result = parse_callback(request.get_data(), request.content_type)
     if result["success"]:
-        save(result["id"], result["kraked_url"])
+        client.download(result, "images/" + result["file_name"])
     return ""
 
 

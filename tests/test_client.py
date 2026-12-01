@@ -668,6 +668,12 @@ class DownloadTest(TestCase):
         self.assertEqual(client.download(self.URL), b"optimized image")
         self.assertEqual(len(session.calls), 2)
 
+    def test_callback_response_explains_where_to_download(self):
+        client, session = self.make_client()
+        with self.assertRaisesRegex(ValueError, "callback URL"):
+            client.download({"id": "18fede37617a787649c3f60b9f1f280d"})
+        self.assertEqual(session.calls, [])
+
     def test_rejects_invalid_input(self):
         client, session = self.make_client()
         for value in (None, "", {}, {"success": False}, 42):
